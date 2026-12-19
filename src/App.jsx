@@ -838,10 +838,15 @@ function ArchivesScreen({archives,onDelete,onRestore,onBack,role}){
             {[...archives].reverse().map(a=>{const cnts=DTYPES.reduce((acc,t)=>({...acc,[t]:a.disasters.filter(d=>d.type===t).length}),{});return(
               <Card key={a.id} style={{cursor:"pointer"}} onClick={()=>setSel(a.id)} onMouseOver={e=>(e.currentTarget.style.transform="translateY(-1px)")} onMouseOut={e=>(e.currentTarget.style.transform="none")}>
                 <div style={{display:"flex",alignItems:"flex-start",gap:12}}><div style={{fontSize:30,flexShrink:0}}>📁</div><div style={{flex:1}}><div style={{fontWeight:"bold",fontSize:16,color:NAVY,marginBottom:4}}>{a.name}</div><div style={{fontSize:13,color:GRAY,marginBottom:8}}>📅 {fmtDT(a.savedAt)}</div><div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{DTYPES.filter(t=>cnts[t]>0).map(t=>(<span key={t} style={{background:TC[t]+"20",color:TC[t],fontSize:13,padding:"2px 8px",borderRadius:20,fontWeight:"bold",border:`1px solid ${TC[t]}33`}}>{t} {cnts[t]}件</span>))}</div></div><div style={{color:"#ccc",fontSize:22}}>›</div></div>
+                <div style={{display:"flex",gap:8,marginTop:12,borderTop:"1px solid #f0f0f0",paddingTop:10}}>
+                  <button onClick={e=>{e.stopPropagation();setSel(a.id);}} style={{flex:1,minHeight:42,background:NAVY,color:"#fff",border:"none",borderRadius:8,padding:"9px 12px",fontSize:14,fontWeight:"bold",cursor:"pointer",fontFamily:"inherit"}}>📂 この記録を開く</button>
+                  {role==="admin"&&<button onClick={e=>{e.stopPropagation();setConf(a.id);}} style={{minWidth:92,minHeight:42,background:"#FDEDEC",color:RED,border:`1px solid ${RED}`,borderRadius:8,padding:"9px 12px",fontSize:14,fontWeight:"bold",cursor:"pointer",fontFamily:"inherit"}}>🗑 削除</button>}
+                </div>
               </Card>
             );})}
           </div>
         )}
+        {conf&&role==="admin"&&(<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.6)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:2000,padding:16}}><div style={{background:"#fff",borderRadius:14,padding:24,width:"100%",maxWidth:400,boxShadow:"0 20px 60px rgba(0,0,0,0.3)"}}><div style={{fontWeight:"bold",fontSize:18,color:RED,marginBottom:10}}>🗑 保存記録を削除しますか？</div><div style={{fontSize:15,color:"#444",lineHeight:1.7,marginBottom:18}}>「{archives.find(x=>String(x.id)===String(conf))?.name||"選択した記録"}」を削除します。<br/>この操作は取り消せません。</div><div style={{display:"flex",gap:10}}><Btn onClick={()=>{onDelete(conf);setConf(null);}} color={RED} style={{flex:1,padding:12}}>削除する</Btn><Btn onClick={()=>setConf(null)} color={GRAY} outline style={{flex:1,padding:12}}>キャンセル</Btn></div></div></div>)}
       </div>
     </div>
   );
