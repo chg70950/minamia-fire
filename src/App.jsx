@@ -873,7 +873,7 @@ const SHEETS={
 // ── App ───────────────────────────────────────────────────
 export default function App(){
   const[loading,setLoading]=useState(true);
-  const[role,setRole]=useState(null);
+  const[role,setRole]=useState(()=>{try{return sessionStorage.getItem("naafire-role")||null;}catch{return null;}});
   const[page,setPage]=useState("home");
   const[config,setConfig]=useState({adminPw:"nanami2024",inputPw:"input2024",viewerPw:"view2024"});
   const[disasters,setDisasters]=useState([]);
@@ -914,18 +914,29 @@ export default function App(){
     });
   },[loading]);
 
+  // スマートフォンのブラウザ戻る操作でアプリ画面が離脱しないよう保護
+  useEffect(()=>{
+    const keepHere=()=>{try{window.history.pushState({naafireGuard:true},"",window.location.href);}catch{}};
+    keepHere();
+    const onPopState=()=>keepHere();
+    window.addEventListener("popstate",onPopState);
+    return()=>window.removeEventListener("popstate",onPopState);
+  },[]);
+
   // レスポンシブ
   useEffect(()=>{const h=()=>setWindowWidth(window.innerWidth);window.addEventListener("resize",h);return()=>window.removeEventListener("resize",h);},[]);
 
   const isDesktop=windowWidth>=900;
   const showToast=(msg,type="success")=>{setToast({msg,type});setTimeout(()=>setToast({msg:null}),2800);};
 
+  const applyRole=(nextRole)=>{setRole(nextRole);try{sessionStorage.setItem("naafire-role",nextRole);}catch{}};
+  const logout=()=>{setRole(null);try{sessionStorage.removeItem("naafire-role");}catch{}};
   const doLogin=(val)=>{
     const p=parseToken(val);
     if(p){
-      if(p.role==="admin"&&p.pw===config.adminPw){setRole("admin");return true;}
-      if(p.role==="input"&&p.pw===config.inputPw){setRole("input");return true;}
-      if(p.role==="viewer"&&p.pw===config.viewerPw){setRole("viewer");return true;}
+      if(p.role==="admin"&&p.pw===config.adminPw){applyRole("admin");return true;}
+      if(p.role==="input"&&p.pw===config.inputPw){applyRole("input");return true;}
+      if(p.role==="viewer"&&p.pw===config.viewerPw){applyRole("viewer");return true;}
     }
     if(val===config.adminPw){setRole("admin");return true;}
     if(val===config.inputPw){setRole("input");return true;}
@@ -967,7 +978,7 @@ export default function App(){
   const content=(
     <>
       <GlobalStyle/>
-      {safePage==="home"&&<HomeScreen disasters={disasters} vehicles={vehicles} archives={archives} role={role} onNav={setPage} onLogout={()=>setRole(null)} onArchive={()=>setShowModal(true)} dutyCount={dutyCount} onDutyChange={saveDutyCount}/>}
+      {safePage==="home"&&<HomeScreen disasters={disasters} vehicles={vehicles} archives={archives} role={role} onNav={setPage} onLogout={logout} onArchive={()=>setShowModal(true)} dutyCount={dutyCount} onDutyChange={saveDutyCount}/>}
       {safePage==="disasters"&&<DisasterScreen disasters={disasters} vehicles={vehicles} onSave={saveDisasters} role={role} onBack={back}/>}
       {safePage==="vehicles"&&role!=="viewer"&&<VehicleScreen vehicles={vehicles} onSaveVehicles={saveVehicles} role={role} onBack={back}/>}
       {safePage==="archives"&&role!=="viewer"&&<ArchivesScreen archives={archives} onDelete={deleteArchive} onRestore={handleRestore} onBack={back} role={role}/>}
